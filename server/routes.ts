@@ -57,8 +57,8 @@ api.get('/me', (req, res) =>
   res.json({
     user: pubUser(me(req)),
     models: MODELS,
-    bashAllowed: me(req).is_admin || config.allowBashForUsers,
-    stdioAllowed: me(req).is_admin || config.allowStdioForUsers,
+    bashAllowed: !!(me(req).is_admin || config.allowBashForUsers),
+    stdioAllowed: !!(me(req).is_admin || config.allowStdioForUsers),
     providers: [{ id: 'claude', label: 'Claude (Anthropic API key)', ready: true }, { id: 'kiro', label: 'Kiro', ready: false }],
   }),
 )

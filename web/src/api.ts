@@ -30,14 +30,14 @@ export const del = <T = any>(u: string) => api<T>('DELETE', u)
 
 export interface User {
   id: number; username: string; isAdmin: boolean; provider: string; hasApiKey: boolean
-  apiKeyHint: string | null; model: string; bashEnabled: boolean
+  apiKeyHint: string | null; hasKiroKey: boolean; kiroKeyHint: string | null; model: string; bashEnabled: boolean
 }
 export interface Me {
   user: User
   models: { id: string; label: string }[]
   bashAllowed: boolean
   stdioAllowed: boolean
-  providers: { id: string; label: string; ready: boolean }[]
+  providers: { id: string; label: string; ready: boolean; note?: string }[]
 }
 export interface SessionRow {
   id: number; kind: 'chat' | 'task' | 'scheduled'; title: string; status: string

@@ -13,6 +13,7 @@ import { emit, emitEphemeral } from './events.js'
 import { ensureWorkspace, insideWorkspace, userHome } from './workspace.js'
 import { HttpError } from './schedules.js'
 import { buildCrewServer } from './crew.js'
+import { runKiro } from './kiro.js'
 
 interface Pending { resolve: (r: PermissionResult) => void; input: any; suggestions?: any[] }
 interface Active { userId: number; abort: AbortController; pending: Map<string, Pending> }
@@ -35,7 +36,9 @@ export function startRun(opts: { userId: number; sessionId: number; prompt: stri
   if (runningCount(opts.userId) >= config.maxConcurrentRuns)
     throw new HttpError(429, `Too many concurrent runs (max ${config.maxConcurrentRuns}). Stop one or wait.`)
   const user = db.prepare('SELECT * FROM users WHERE id=?').get(opts.userId) as any
-  if (!user?.api_key_enc) throw new HttpError(400, 'Add your Claude API key in Settings first')
+  if (user?.provider === 'kiro') {
+    if (!user.kiro_key_enc) throw new HttpError(400, 'Add your Kiro API key in Settings first')
+  } else if (!user?.api_key_enc) throw new HttpError(400, 'Add your Claude API key in Settings first')
 
   const a: Active = { userId: opts.userId, abort: new AbortController(), pending: new Map() }
   active.set(session.id, a)
@@ -117,6 +120,12 @@ async function execute(session: any, user: any, prompt: string, a: Active) {
   let ok = false
   let errMsg = ''
   try {
+    if (user.provider === 'kiro') {
+      const r = await runKiro({ sid, uid, prompt, apiKey: decrypt(user.kiro_key_enc), signal: a.abort.signal })
+      ok = r.ok; errMsg = r.err
+      if (!ok && errMsg && !a.abort.signal.aborted) emit(sid, 'error', { message: errMsg })
+      return
+    }
     const cwd = ensureWorkspace(uid)
     const bash = bashAllowed(user)
     const tools = ['Read', 'Glob', 'Grep', 'Write', 'Edit', 'TodoWrite', 'WebFetch', 'WebSearch', 'Agent', 'Task', ...(bash ? ['Bash', 'BashOutput', 'KillShell'] : [])]

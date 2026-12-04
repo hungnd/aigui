@@ -56,8 +56,8 @@ export default function App() {
       <div className={`scrim ${open ? 'show' : ''}`} onClick={() => setOpen(false)} />
       <div className="main">
         <div className="topbar"><button className="btn sm" onClick={() => setOpen(true)}><Menu size={15} /></button><b className="grad-text">AIGUI</b></div>
-        {!me.user.hasApiKey && page !== 'settings' && (
-          <div className="note" style={{ margin: '10px 14px 0' }}>Add your Anthropic API key in <a href="#/settings">Settings</a> to start using the agent.</div>
+        {!(me.user.provider === 'kiro' ? me.user.hasKiroKey : me.user.hasApiKey) && page !== 'settings' && (
+          <div className="note" style={{ margin: '10px 14px 0' }}>Add your {me.user.provider === 'kiro' ? 'Kiro' : 'Anthropic'} API key in <a href="#/settings">Settings</a> to start using the agent.</div>
         )}
         <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
           {page === 'chat' && <Chat arg={arg} />}

@@ -18,4 +18,9 @@
 - Security limits: no OS sandbox, no DNS-rebinding/SSRF protection (see README).
 - SSE client reconnects replay from event 0 and dedupes by id; long sessions reload their whole history.
 - Thinking blocks are truncated to 400 chars in the UI; Bash tool needs the per-user toggle plus admin/ALLOW_BASH_FOR_USERS.
-- Pushing to `origin` returned 403 from this scheduled session (Claude GitHub App lacks access to hungnd/aigui); commits may exist only locally until access is fixed.
+
+## Kiro provider (added later)
+- Implemented: per-user Kiro API key (`ksk_…`, encrypted), provider switch in Settings, `server/kiro.ts` spawning `kiro-cli chat --no-interactive` with `KIRO_API_KEY` and per-user HOME, delta streaming, Stop, follow-ups via transcript.
+- Tested ONLY against a stub `kiro-cli` script (key storage, provider switch, event flow, history prompt). **Never run against the real Kiro CLI or a real key.**
+- Unverified (kiro.dev was unreachable from the build sandbox): any flags beyond `--no-interactive`, output format/ANSI handling, tool permissions without a TTY (tools needing approval may stall or be denied), exit codes. Use `KIRO_CLI_ARGS` to adjust.
+- Security: Kiro's tools are outside AIGUI's path guard and approvals; admin-only unless `ALLOW_KIRO_FOR_USERS=true`. Docker image does not include Kiro CLI.

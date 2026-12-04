@@ -29,6 +29,10 @@ export const config = {
   secureCookie: bool(process.env.COOKIE_SECURE, process.env.NODE_ENV === 'production'),
   maxConcurrentRuns: Number(process.env.MAX_RUNS_PER_USER || 3),
   maxSchedulesPerUser: Number(process.env.MAX_SCHEDULES_PER_USER || 20),
+  // Kiro provider (headless Kiro CLI). Kiro's own tools are not confined by AIGUI, so non-admins are off by default.
+  kiroBin: process.env.KIRO_CLI_PATH || 'kiro-cli',
+  kiroArgs: (process.env.KIRO_CLI_ARGS || '').split(/\s+/).filter(Boolean),
+  allowKiroForUsers: bool(process.env.ALLOW_KIRO_FOR_USERS, false),
   anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL || '',
   isProd: process.env.NODE_ENV === 'production',
 }

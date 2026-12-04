@@ -8,6 +8,7 @@ import {
   assertNotThrottled, checkPassword, clearAuthCookie, hashPassword, loginThrottle, me, requireAdmin, requireAuth,
   setAuthCookie, validatePassword, validateUsername,
 } from './auth.js'
+import { kiroInstalled, validKiroKey } from './kiro.js'
 import { subscribe } from './events.js'
 import { bashAllowed, isRunning, respondApproval, startRun, stopRun } from './runner.js'
 import { HttpError, createSchedule, nextRunAfter, validateCron } from './schedules.js'
@@ -22,7 +23,7 @@ const str = (v: unknown, max = 100_000) => {
 }
 const pubUser = (u: any) => ({
   id: u.id, username: u.username, isAdmin: !!u.is_admin, provider: u.provider, hasApiKey: !!u.api_key_enc,
-  apiKeyHint: u.api_key_hint, model: u.model, bashEnabled: !!u.bash_enabled,
+  apiKeyHint: u.api_key_hint, kiroKeyHint: u.kiro_key_hint, hasKiroKey: !!u.kiro_key_enc, model: u.model, bashEnabled: !!u.bash_enabled,
 })
 
 // ---------- auth ----------
@@ -53,13 +54,20 @@ api.get('/auth/config', (_req, res) => res.json({ allowSignup: config.allowSignu
 
 api.use(requireAuth)
 
+function kiroProvider(u: any) {
+  const allowed = !!(u.is_admin || config.allowKiroForUsers)
+  const installed = kiroInstalled()
+  const note = !allowed ? 'disabled for non-admin users on this server' : !installed ? 'Kiro CLI is not installed on this server' : ''
+  return { id: 'kiro', label: 'Kiro (API key, headless CLI)', ready: allowed && installed, note }
+}
+
 api.get('/me', (req, res) =>
   res.json({
     user: pubUser(me(req)),
     models: MODELS,
     bashAllowed: !!(me(req).is_admin || config.allowBashForUsers),
     stdioAllowed: !!(me(req).is_admin || config.allowStdioForUsers),
-    providers: [{ id: 'claude', label: 'Claude (Anthropic API key)', ready: true }, { id: 'kiro', label: 'Kiro', ready: false }],
+    providers: [{ id: 'claude', label: 'Claude (Anthropic API key)', ready: true }, kiroProvider(me(req))],
   }),
 )
 
@@ -81,8 +89,26 @@ api.delete('/me/apikey', (req, res) => {
   db.prepare('UPDATE users SET api_key_enc=NULL, api_key_hint=NULL WHERE id=?').run(me(req).id)
   res.json({ ok: true })
 })
+api.put('/me/kiro-key', (req, res) => {
+  const key = str(req.body?.apiKey, 500).trim()
+  if (!validKiroKey(key)) throw new HttpError(400, 'That does not look like a Kiro API key (ksk_…)')
+  db.prepare('UPDATE users SET kiro_key_enc=?, kiro_key_hint=? WHERE id=?').run(encrypt(key), `…${key.slice(-4)}`, me(req).id)
+  res.json({ ok: true })
+})
+api.delete('/me/kiro-key', (req, res) => {
+  db.prepare('UPDATE users SET kiro_key_enc=NULL, kiro_key_hint=NULL WHERE id=?').run(me(req).id)
+  res.json({ ok: true })
+})
 api.put('/me/settings', (req, res) => {
   const u = me(req)
+  if (req.body?.provider != null) {
+    const prov = str(req.body.provider, 20)
+    if (prov === 'kiro') {
+      const k = kiroProvider(u)
+      if (!k.ready) throw new HttpError(400, `Kiro is unavailable: ${k.note}`)
+    } else if (prov !== 'claude') throw new HttpError(400, 'Unknown provider')
+    db.prepare('UPDATE users SET provider=? WHERE id=?').run(prov, u.id)
+  }
   const model = req.body?.model ? str(req.body.model, 80) : u.model
   if (!MODELS.some((m) => m.id === model)) throw new HttpError(400, 'Unknown model')
   let bash = u.bash_enabled

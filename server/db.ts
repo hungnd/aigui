@@ -67,4 +67,7 @@ CREATE TABLE IF NOT EXISTS schedules (
 );
 `)
 
+for (const col of ['kiro_key_enc TEXT', 'kiro_key_hint TEXT'])
+  try { db.exec(`ALTER TABLE users ADD COLUMN ${col}`) } catch { /* already exists */ }
+
 export const now = () => Date.now()

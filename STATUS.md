@@ -10,7 +10,7 @@
 
 ## Untested
 - Any real agent run (no Anthropic key here): streaming deltas, tool cards, approvals, Stop, resume after restart, scheduler firing, unattended denial.
-- The UI was type-checked and built but not exercised in a browser (no visual/mobile check).
+- The UI was smoke-loaded in headless Chromium at mobile width (login, then every route incl. admin; no JS errors besides the expected pre-login 401). Not visually reviewed or interacted with beyond that.
 - Docker image build, signup flow, admin screen actions, stdio connectors, API key validation against Anthropic.
 
 ## Known issues / notes

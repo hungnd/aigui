@@ -121,7 +121,7 @@ async function execute(session: any, user: any, prompt: string, a: Active) {
   let errMsg = ''
   try {
     if (user.provider === 'kiro') {
-      const r = await runKiro({ sid, uid, prompt, apiKey: decrypt(user.kiro_key_enc), signal: a.abort.signal })
+      const r = await runKiro({ sid, uid, prompt, apiKey: decrypt(user.kiro_key_enc), signal: a.abort.signal, acpSessionId: session.sdk_session_id, unattended, approvals: a })
       ok = r.ok; errMsg = r.err
       if (!ok && errMsg && !a.abort.signal.aborted) emit(sid, 'error', { message: errMsg })
       return

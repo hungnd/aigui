@@ -58,7 +58,7 @@ function kiroProvider(u: any) {
   const allowed = !!(u.is_admin || config.allowKiroForUsers)
   const installed = kiroInstalled()
   const note = !allowed ? 'disabled for non-admin users on this server' : !installed ? 'Kiro CLI is not installed on this server' : ''
-  return { id: 'kiro', label: 'Kiro (API key, headless CLI)', ready: allowed && installed, note }
+  return { id: 'kiro', label: 'Kiro (API key, via ACP)', ready: allowed && installed, note }
 }
 
 api.get('/me', (req, res) =>

@@ -19,8 +19,8 @@
 - SSE client reconnects replay from event 0 and dedupes by id; long sessions reload their whole history.
 - Thinking blocks are truncated to 400 chars in the UI; Bash tool needs the per-user toggle plus admin/ALLOW_BASH_FOR_USERS.
 
-## Kiro provider (added later)
-- Implemented: per-user Kiro API key (`ksk_…`, encrypted), provider switch in Settings, `server/kiro.ts` spawning `kiro-cli chat --no-interactive` with `KIRO_API_KEY` and per-user HOME, delta streaming, Stop, follow-ups via transcript.
-- Tested ONLY against a stub `kiro-cli` script (key storage, provider switch, event flow, history prompt). **Never run against the real Kiro CLI or a real key.**
-- Unverified (kiro.dev was unreachable from the build sandbox): any flags beyond `--no-interactive`, output format/ANSI handling, tool permissions without a TTY (tools needing approval may stall or be denied), exit codes. Use `KIRO_CLI_ARGS` to adjust.
-- Security: Kiro's tools are outside AIGUI's path guard and approvals; admin-only unless `ALLOW_KIRO_FOR_USERS=true`. Docker image does not include Kiro CLI.
+## Kiro provider (ACP)
+- `server/kiro.ts` is a minimal ACP v1 client (NDJSON JSON-RPC over stdio to `kiro-cli acp`, no SDK dependency) with `KIRO_API_KEY` and a per-user HOME. Handles initialize, session/new, session/load (resume; falls back to transcript), session/prompt, session/update (message/thought chunks, tool_call, tool_call_update, plan), session/request_permission (-> UI approvals incl. always-allow; unattended runs auto-allow once), session/cancel (Stop). Connectors are passed as MCP servers.
+- Tested ONLY against a stub ACP agent (see below). **Never run against the real Kiro CLI or a real key**; written from the public ACP spec. Unverified: auth flow (we call `authenticate` only if session/new fails with an auth error), Kiro-specific extension notifications (ignored), loadSession behaviour, `KIRO_CLI_ARGS`.
+- Not mapped yet: fs/terminal client capabilities (declared off, Kiro uses its own tools), modes/slash commands, usage/credits (cost shows 0), AIGUI crew tools (schedules/tasks from inside a Kiro chat), memory tool.
+- Security: Kiro's tools are outside AIGUI's path guard; admin-only unless `ALLOW_KIRO_FOR_USERS=true`. Docker image does not include Kiro CLI.

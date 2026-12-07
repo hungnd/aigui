@@ -54,12 +54,12 @@ Sign in as the admin, open **Settings**, paste your Anthropic API key, then chat
 | `MAX_SCHEDULES_PER_USER` | `20` | Schedules per user |
 | `ANTHROPIC_BASE_URL` | unset | Override API endpoint (gateway/proxy) |
 | `KIRO_CLI_PATH` | `kiro-cli` | Kiro CLI binary (must be installed on the server) |
-| `KIRO_CLI_ARGS` | unset | Extra flags inserted after `chat --no-interactive` (whitespace-separated) |
+| `KIRO_CLI_ARGS` | unset | Extra flags appended after `acp` (whitespace-separated) |
 | `ALLOW_KIRO_FOR_USERS` | `false` | Allow non-admins to use the Kiro provider |
 
 ## Kiro provider (experimental)
 
-Switch the provider to **Kiro** in Settings and paste a Kiro API key (`ksk_…`). Each turn runs `kiro-cli chat --no-interactive "<prompt>"` in the user's workspace with `KIRO_API_KEY` set and a per-user `HOME`, so a login stored on the server cannot take precedence over the key. Requires Kiro CLI installed on the server (not included in the Docker image) and a Kiro plan that allows API keys.
+Switch the provider to **Kiro** in Settings and paste a Kiro API key (`ksk_…`). Each run spawns `kiro-cli acp` (Agent Client Protocol, JSON-RPC over stdio) in the user's workspace with `KIRO_API_KEY` set and a per-user `HOME`, so a login stored on the server cannot take precedence over the key. Through ACP the UI gets streaming text and thinking, tool-call cards, interactive approvals (Allow / Always allow / Deny), Stop, plans, session resume (`session/load`) and the user's enabled connectors passed as MCP servers. Requires Kiro CLI installed on the server (not included in the Docker image) and a Kiro plan that allows API keys.
 
 Differences from the Claude provider: plain-text output only (no tool cards or approval prompts), AIGUI connectors/skills/memory are not wired in, follow-ups are sent with the earlier transcript as context, and **Kiro's own tools are not confined by AIGUI's path guard** — so it is admin-only unless `ALLOW_KIRO_FOR_USERS=true`.
 
